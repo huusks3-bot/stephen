@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #4a00e0, #8e2de2);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+        
+        .app-content {
+            padding: 20px;
+        }
+        
+        .view-container {
+            display: none;
+        }
+        
+        .view-container.active {
+            display: block;
+        }
+        
+        /* Navigation */
+        .nav {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn.active {
+            background-color: #4a00e0;
+            color: white;
+        }
+        
+        /* Flashcard styles */
+        .flashcard-container {
+            perspective: 1000px;
+            height: 300px;
+            margin: 20px 0;
+        }
+        
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .flashcard-front, .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .flashcard-front {
+            background-color: white;
+            color: #333;
+        }
+        
+        .flashcard-back {
+            background-color: #4a00e0;
+            color: white;
+            transform: rotateY(180deg);
+        }
+        
+        .card-content {
+            font-size: 1.8rem;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .card-hint {
+            font-size: 0.9rem;
+            color: #777;
+            margin-top: 10px;
+        }
+        
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #4a00e0;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a00b0;
+        }
+        
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        /* Form styles */
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        
+        .card-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .card-item {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-text {
+            flex: 1;
+        }
+        
+        .card-actions button {
+            margin-left: 5px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+        
+        .progress {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 10px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .flashcard-container {
+                height: 250px;
+            }
+            
+            .card-content {
+                font-size: 1.5rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Flashcard Học Tập</h1>
+            <p class="subtitle">Học mọi thứ với flashcard kỹ thuật số</p>
+        </header>
+        
+        <div class="app-content">
+            <div class="nav">
+                <button class="nav-btn active" data-view="study">Học</button>
+                <button class="nav-btn" data-view="create">Tạo Flashcard</button>
+                <button class="nav-btn" data-view="collection">Bộ Sưu Tập</button>
+            </div>
+            
+            <!-- Study View -->
+            <div id="study-view" class="view-container active">
+                <div class="flashcard-container">
+                    <div class="flashcard">
+                        <div class="flashcard-front">
+                            <div class="card-content">Nhấn để xem đáp án</div>
+                            <div class="card-hint">Nhấn vào thẻ để lật</div>
+                        </div>
+                        <div class="flashcard-back">
+                            <div class="card-content">Đây là mặt sau của thẻ</div>
+                            <div class="card-hint">Nhấn vào thẻ để lật lại</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="progress">Thẻ 0/0</div>
+                
+                <div class="controls">
+                    <button id="prev-btn" class="btn-secondary">Thẻ trước</button>
+                    <button id="next-btn" class="btn-primary">Thẻ tiếp theo</button>
+                </div>
+            </div>
+            
+            <!-- Create View -->
+            <div id="create-view" class="view-container">
+                <div class="form-group">
+                    <label for="card-front">Mặt trước</label>
+                    <textarea id="card-front" placeholder="Nhập câu hỏi hoặc từ..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="card-back">Mặt sau</label>
+                    <textarea id="card-back" placeholder="Nhập câu trả lời hoặc định nghĩa..."></textarea>
+                </div>
+                
+                <button id="add-card-btn" class="btn-primary">Thêm Flashcard</button>
+                
+                <div class="card-list" id="card-list">
+                    <!-- Cards will be added here dynamically -->
+                </div>
+            </div>
+            
+            <!-- Collection View -->
+            <div id="collection-view" class="view-container">
+                <h2 style="text-align: center; margin-bottom: 20px;">Bộ Sưu Tập Flashcard</h2>
+                <div id="collection-list">
+                    <!-- Collection will be displayed here -->
+                </div>
+                <button id="reset-btn" class="btn-secondary" style="margin-top: 20px;">Xóa Tất Cả</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        const state = {
+            cards: JSON.parse(localStorage.getItem('flashcards')) || [],
+            currentCardIndex: 0
+        };
+
+        // DOM Elements
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const viewContainers = document.querySelectorAll('.view-container');
+        const flashcard = document.querySelector('.flashcard');
+        const cardFrontContent = document.querySelector('.flashcard-front .card-content');
+        const cardBackContent = document.querySelector('.flashcard-back .card-content');
+        const progressText = document.querySelector('.progress');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const cardFrontInput = document.getElementById('card-front');
+        const cardBackInput = document.getElementById('card-back');
+        const addCardBtn = document.getElementById('add-card-btn');
+        const cardList = document.getElementById('card-list');
+        const collectionList = document.getElementById('collection-list');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // Navigation
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const view = btn.getAttribute('data-view');
+                
+                // Update active nav button
+                navBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Show selected view
+                viewContainers.forEach(container => {
+                    container.classList.remove('active');
+                    if (container.id === `${view}-view`) {
+                        container.classList.add('active');
+                    }
+                });
+                
+                // Refresh collection view when activated
+                if (view === 'collection') {
+                    renderCollection();
+                }
+            });
+        });
+
+        // Flashcard flip
+        flashcard.addEventListener('click', () => {
+            flashcard.classList.toggle('flipped');
+        });
+
+        // Study navigation
+        prevBtn.addEventListener('click', showPrevCard);
+        nextBtn.addEventListener('click', showNextCard);
+
+        // Add new card
+        addCardBtn.addEventListener('click', addNewCard);
+
+        // Reset collection
+        resetBtn.addEventListener('click', resetCollection);
+
+        // Functions
+        function showPrevCard() {
+            if (state.cards.length === 0) return;
+            
+            state.currentCardIndex = (state.currentCardIndex - 1 + state.cards.length) % state.cards.length;
+            updateStudyView();
+        }
+
+        function showNextCard() {
+            if (state.cards.length === 0) return;
+            
+            state.currentCardIndex = (state.currentCardIndex + 1) % state.cards.length;
+            updateStudyView();
+        }
+
+        function updateStudyView() {
+            if (state.cards.length === 0) {
+                cardFrontContent.textContent = "Chưa có thẻ nào";
+                cardBackContent.textContent = "Hãy tạo thẻ mới trong tab 'Tạo Flashcard'";
+                progressText.textContent = "Thẻ 0/0";
+                return;
+            }
+            
+            const card = state.cards[state.currentCardIndex];
+            cardFrontContent.textContent = card.front;
+            cardBackContent.textContent = card.back;
+            progressText.textContent = `Thẻ ${state.currentCardIndex + 1}/${state.cards.length}`;
+            
+            // Reset card to front
+            flashcard.classList.remove('flipped');
+        }
+
+        function addNewCard() {
+            const front = cardFrontInput.value.trim();
+            const back = cardBackInput.value.trim();
+            
+            if (!front || !back) {
+                alert('Vui lòng nhập cả mặt trước và mặt sau của thẻ!');
+                return;
+            }
+            
+            const newCard = { front, back };
+            state.cards.push(newCard);
+            saveToLocalStorage();
+            
+            // Clear inputs
+            cardFrontInput.value = '';
+            cardBackInput.value = '';
+            
+            // Update views
+            renderCardList();
+            updateStudyView();
+            
+            // Switch to study view if this is the first card
+            if (state.cards.length === 1) {
+                navBtns[0].click();
+            }
+        }
+
+        function renderCardList() {
+            cardList.innerHTML = '';
+            
+            state.cards.forEach((card, index) => {
+                const cardItem = document.createElement('div');
+                cardItem.className = 'card-item';
+                cardItem.innerHTML = `
+                    <div class="card-text">
+                        <strong>${card.front}</strong> → ${card.back}
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-secondary edit-btn" data-index="${index}">Sửa</button>
+                        <button class="btn-secondary delete-btn" data-index="${index}">Xóa</button>
+                    </div>
+                `;
+                cardList.appendChild(cardItem);
+            });
+            
+            // Add event listeners to edit and delete buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.getAttribute('data-index'));
+                    editCard(index);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.getAttribute('data-index'));
+                    deleteCard(index);
+                });
+            });
+        }
+
+        function editCard(index) {
+            const card = state.cards[index];
+            const newFront = prompt('Chỉnh sửa mặt trước:', card.front);
+            if (newFront !== null) {
+                const newBack = prompt('Chỉnh sửa mặt sau:', card.back);
+                if (newBack !== null) {
+                    state.cards[index] = { front: newFront, back: newBack };
+                    saveToLocalStorage();
+                    renderCardList();
+                    updateStudyView();
+                }
+            }
+        }
+
+        function deleteCard(index) {
+            if (confirm('Bạn có chắc chắn muốn xóa thẻ này?')) {
+                state.cards.splice(index, 1);
+                
+                // Adjust current card index if needed
+                if (state.currentCardIndex >= state.cards.length) {
+                    state.currentCardIndex = Math.max(0, state.cards.length - 1);
+                }
+                
+                saveToLocalStorage();
+                renderCardList();
+                updateStudyView();
+            }
+        }
+
+        function renderCollection() {
+            collectionList.innerHTML = '';
+            
+            if (state.cards.length === 0) {
+                collectionList.innerHTML = '<p style="text-align: center;">Chưa có thẻ nào trong bộ sưu tập</p>';
+                return;
+            }
+            
+            state.cards.forEach((card, index) => {
+                const cardItem = document.createElement('div');
+                cardItem.className = 'card-item';
+                cardItem.innerHTML = `
+                    <div class="card-text">
+                        <strong>Thẻ ${index + 1}:</strong> "${card.front}" → "${card.back}"
+                    </div>
+                `;
+                collectionList.appendChild(cardItem);
+            });
+        }
+
+        function resetCollection() {
+            if (confirm('Bạn có chắc chắn muốn xóa tất cả thẻ? Hành động này không thể hoàn tác.')) {
+                state.cards = [];
+                state.currentCardIndex = 0;
+                saveToLocalStorage();
+                renderCardList();
+                updateStudyView();
+                renderCollection();
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('flashcards', JSON.stringify(state.cards));
+        }
+
+        // Initialize the app
+        updateStudyView();
+        renderCardList();
+        renderCollection();
+    </script>
+</body>
+</html>
